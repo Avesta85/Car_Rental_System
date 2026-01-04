@@ -1,0 +1,93 @@
+# --- Visual Studio فایلهای موقت ---
+.vs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+out/
+build/
+
+# --- فایلهای ساخته شده توسط کامپایلر (Build Artifacts) ---
+*.obj
+*.exe
+*.pdb
+*.user
+*.aps
+*.pch
+*.vspscc
+*.vssscc
+*_i.c
+*_p.c
+*_h.h
+*.tlb
+*.tli
+*.tlh
+*.tmp
+*.rsp
+*.pgc
+*.pgd
+*.meta
+*.tlog
+*.manifest
+*.res
+*.rc2.res
+*.idb
+*.intermediate.manifest
+*.dep
+
+# --- فایلهای دیتابیس و کش ویژوال استودیو ---
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# --- خروجی‌های تست و تحلیل کد ---
+TestResults/
+*.VC.VC.opendb
+
+# --- فایلهای External و پکیج‌ها ---
+node_modules/
+packages/
+vcpkg_installed/
+
+# --- Build Directories ---
+/build/
+/out/
+CMakeCache.txt
+CMakeFiles/
+CMakeSettings.json
+cmake_install.cmake
+Makefile
+*.cmake
+
+# --- Executables and Libraries ---
+*.exe
+*.dll
+*.so
+*.dylib
+*.app
+*.a
+*.lib
+
+# --- Qt Specific ---
+*.user
+*.user.*
+/moc_*.cpp
+/ui_*.h
+/qrc_*.cpp
+
+# --- IDE Specific ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# --- OS Specific ---
+.DS_Store
+Thumbs.db
