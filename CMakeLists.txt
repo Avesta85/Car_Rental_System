@@ -12,7 +12,7 @@ endif()
 project ("CarRental")
 
 # Add source to this project's executable.
-add_executable (CarRental "CarRental.cpp" "CarRental.h"  "Include/mSTL/mVector.h"  "Include/mSTL/heap.h" "Include/mSTL/mfunction.h")
+add_executable (CarRental "CarRental.cpp" "CarRental.h"  "Include/mSTL/mVector.h"  "Include/mSTL/heap.h" "Include/mSTL/mfunction.h" "Include/mSTL/HashMap.h" "Include/mSTL/ForwardList.h" "Include/mSTL/DoublyList.h")
 
 if (CMAKE_VERSION VERSION_GREATER 3.12)
   set_property(TARGET CarRental PROPERTY CXX_STANDARD 20)
