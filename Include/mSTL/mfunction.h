@@ -31,4 +31,11 @@ namespace mf {
 		}
 	};
 
+	template <typename T>
+	class Hash {
+
+		unsigned long long operator(const T& elem_) {
+			return 10;
+		}
+	};
 }

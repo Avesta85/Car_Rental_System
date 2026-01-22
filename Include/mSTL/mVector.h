@@ -9,6 +9,7 @@ public:
 	mVector();
 	mVector(size_t size_);
 	mVector(const mVector<T>& other);
+	//mVector(mVector<T>&& other) noexcept;
 	~mVector();
 
 	//getter
@@ -29,8 +30,10 @@ public:
 	void pop_back();
 	
 	void smart_shrink();
+
 	// operator
 	mVector<T>& operator=(const mVector<T>& other);
+	//mVector<T>& operator=(mVector<T>&& other) noexcept;
 	T& operator [](size_t index);
 
 
