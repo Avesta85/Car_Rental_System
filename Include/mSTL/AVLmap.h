@@ -11,11 +11,17 @@ struct BNode
 
 	size_t _height;
 	VT _value;
-	KT _Key;
+	KT BKey;
+
+	BNode()
+		:_par(nullptr), _left(nullptr), _right(nullptr), _height(1), _value(VT()), BKey(nullptr)
+	{
+		;
+	}
 
 	BNode(const KT& key, const VT& value, BNode<KT, VT>* par = nullptr, BNode<KT, VT>* left = nullptr
 		, BNode<KT, VT>* right = nullptr)
-		:_par(par), _Key(key), _value(value), _left(left), _right(right), _height(1)
+		:_par(par), _left(left), _right(right), _height(1), _value(value), BKey(key)
 	{
 		;
 	}
@@ -35,22 +41,23 @@ public:
 
 	//getter
 
-	BNode<KT, VT>* search(BNode<KT, VT>* root = m_root, const KT& key);
+	BNode<KT, VT>* find(const KT& key);
 	BNode<KT, VT>* upper_bound(const KT& key);
 	BNode<KT, VT>* lower_bound(const KT& key);
-	BNode<KT, VT>* get_min(const BNode<KT, VT>* root = m_root);
-	BNode<KT, VT>* get_max(const BNode<KT, VT>* root = m_root);
+	BNode<KT, VT>* get_min(BNode<KT, VT>* root);
+	BNode<KT, VT>* get_max(BNode<KT, VT>* root);
 	BNode<KT, VT>* end();
-	bool isLeaf(const BNode<KT, VT>* node);
+	bool isLeaf(BNode<KT, VT>* node);
 	bool empty();
 	size_t size();
 
 	//insert and delete
 
 	BNode <KT, VT>* add(const KT& key, const VT& value);
-	void pop(const KT& key);
-	void pop(const BNode<KT, VT>* node);
-	void clear(const BNode<KT, VT>* node = m_root);
+	void pop(KT& key);
+	void pop(BNode<KT, VT>* node);
+	void clear();
+
 
 	//operator
 	VT& operator[](const KT& key);
@@ -65,9 +72,9 @@ private:
 
 
 	size_t m_size;
-	size_t get_height(const BNode<KT, VT>* node);
+	size_t get_height(BNode<KT, VT>* node);
 
-	size_t get_balance(const BNode<KT, VT>* node);
+	int get_balance(BNode<KT, VT> *node);
 
 	BNode<KT, VT>* Right_Rotate(BNode<KT, VT>* y);
 
@@ -80,6 +87,8 @@ private:
 	void updateTree(BNode<KT, VT>* current);
 
 	bool remove(BNode<KT, VT>* current);
+
+	BNode<KT, VT>* search(const KT& key , BNode<KT, VT>* root);
 };
 
 template<typename KT, typename VT>
@@ -100,10 +109,22 @@ inline AVLmap<KT, VT>::~AVLmap()
 }
 
 template<typename KT, typename VT>
+BNode<KT, VT> * AVLmap<KT, VT>::find(const KT &key) {
+	return search(key , m_root);
+}
+
+template<typename KT, typename VT>
 inline bool AVLmap<KT, VT>::empty()
 {
 	return m_size == 0;
 }
+
+template<typename KT, typename VT>
+size_t AVLmap<KT, VT>::size() {
+	return m_size;
+}
+
+
 template<typename KT, typename VT>
 inline BNode <KT, VT>* AVLmap<KT, VT>::end()
 {
@@ -127,22 +148,23 @@ inline BNode <KT, VT>* AVLmap<KT, VT>::add(const KT& key, const VT& value)
 }
 
 template<typename KT, typename VT>
-inline void AVLmap<KT, VT>::pop(const KT& key)
+inline void AVLmap<KT, VT>::pop(KT& key)
 {
 	if (remove(key))
 		m_size--;
 }
 
 template<typename KT, typename VT>
-inline void AVLmap<KT, VT>::pop(const BNode<KT, VT>* node)
+inline void AVLmap<KT, VT>::pop(BNode<KT, VT>* node)
 {
 	if (remove(node))
 		m_size--;
 }
 
 template<typename KT, typename VT>
-inline void AVLmap<KT, VT>::clear(const BNode<KT, VT>* node)
+inline void AVLmap<KT, VT>::clear()
 {
+	auto node = m_root;
 	if (node == nullptr)
 		return;
 	if (isLeaf(node))
@@ -165,7 +187,7 @@ inline VT& AVLmap<KT, VT>::operator[](const KT& key)
 	}
 }
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::search(BNode<KT, VT>* root, const KT& key)
+inline BNode<KT, VT>* AVLmap<KT, VT>::search( const KT& key , BNode<KT, VT>* root)
 {
 	BNode<KT, VT>* cur = root;
 
@@ -241,12 +263,12 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::lower_bound(const KT& key)
 		return last_right;
 	}
 	else {
-		m_end;
+		return m_end;
 	}
 }
 
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::get_min(const BNode<KT, VT>* root)
+inline BNode<KT, VT>* AVLmap<KT, VT>::get_min(BNode<KT, VT>* root)
 {
 	BNode<KT, VT>* cur = root;
 	while (cur != nullptr and !isLeaf(cur)) {
@@ -258,35 +280,35 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::get_min(const BNode<KT, VT>* root)
 	return cur;
 }
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::get_max(const BNode<KT, VT>* root)
+inline BNode<KT, VT>* AVLmap<KT, VT>::get_max(BNode<KT, VT>* root)
 {
 	BNode<KT, VT>* cur = root;
 	while (cur != nullptr and !isLeaf(cur)) {
 		cur = cur->_right;
 	}
 	if (cur == nullptr)
-		return m_end();
+		return m_end;
 	return cur;
 }
 template<typename KT, typename VT>
-inline bool AVLmap<KT, VT>::isLeaf(const BNode<KT, VT>* node)
+inline bool AVLmap<KT, VT>::isLeaf(BNode<KT, VT>* node)
 {
 	return (node->_left != nullptr or node->_right != nullptr);
 }
 
 template<typename KT, typename VT>
-inline size_t AVLmap<KT, VT>::get_height(const BNode<KT, VT>* node)
+inline size_t AVLmap<KT, VT>::get_height(BNode<KT, VT>* node)
 {
 	if (node == nullptr)
-		std::runtime_error("nullptr passed for get height");
+		throw std::runtime_error("nullptr passed for get height");
 	return node->_height;
 }
 
 template<typename KT, typename VT>
-inline size_t AVLmap<KT, VT>::get_balance(const BNode<KT, VT>* node)
+inline int AVLmap<KT, VT>::get_balance(BNode<KT, VT> *node)
 {
 	if (node == nullptr)
-		std::runtime_error("nullptr passed for get balance");
+		throw std::runtime_error("nullptr passed for get balance");
 	return (node->_left ? node->_left->_hight : 0) - (node->_right ? node->_right->_hight : 0);
 }
 
@@ -331,10 +353,10 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::left_Rotate(BNode<KT, VT>* y)
 }
 
 template<typename KT, typename VT>
-inline pair<BNode<KT, VT>*, bool > AVLmap<KT, VT>::insert(BNode<KT, VT>* target, const KT& key, const VT value)
+inline pair<BNode<KT, VT>*, bool > AVLmap<KT, VT>::insert(BNode<KT, VT>* root, const KT& key, const VT value)
 {
-	BNode<KT, VT>* cur = target;
-	BNode<KT, VT>* par = target;
+	BNode<KT, VT>* cur = root;
+	BNode<KT, VT>* par = root;
 	while (cur != nullptr and cur->_Key != key) {
 		par = cur;
 		if (key < cur->_key)
@@ -345,10 +367,10 @@ inline pair<BNode<KT, VT>*, bool > AVLmap<KT, VT>::insert(BNode<KT, VT>* target,
 	if (cur != nullptr)
 		return pair(cur, false);
 
-	BNode<KT, VT>* _node = new BNode<KT, VT>(key, value);
+	auto _node = new BNode<KT, VT>(key, value);
 	_node->_par = par;
 	_node->_height = 1;
-	if (key < par->_key) {
+	if (key < par->_Key) {
 		par->_left = _node;
 	}
 	else {
@@ -362,7 +384,7 @@ inline pair<BNode<KT, VT>*, bool > AVLmap<KT, VT>::insert(BNode<KT, VT>* target,
 template<typename KT, typename VT>
 inline bool AVLmap<KT, VT>::remove(BNode<KT, VT>* root, const KT& key)
 {
-	BNode<KT, VT>* cur = search(root, key);
+	BNode<KT, VT>* cur = search(key , root);
 
 	if (cur != m_end) {
 		BNode<KT, VT>* par = cur->_par;
@@ -418,7 +440,7 @@ inline void AVLmap<KT, VT>::updateTree(BNode<KT, VT>* par)
 		// balance check
 
 		// left left
-		if (balance > 1 && (par->_left ? get_balance(par->_left) >= 0 : true)) {
+		if (balance > 1 && ( par->_left ? get_balance(par->_left) >= 0 : true)) {
 			par = Right_Rotate(par);
 		}
 		// left right

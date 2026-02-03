@@ -1,18 +1,13 @@
 #pragma once
-#include "mSTL/DoublyList.h"
-#include "mSTL/mVector.h"
-#include "mfunction.h"
+#include "DoublyList.h"
+#include "mVector.h"
 typedef unsigned long long size_t;
 
-
-
-
-
-template<typename KT , typename VT , typename HashFunction  = mf::Hash<KT>>
+template<typename KT , typename VT , typename HashFunction>
 class HashMap {
 public:
 //create and delete
-    HashMap(size_t init_size = 100 , float max_load_factor = 0.80);
+    HashMap(size_t init_size = 101 , float max_load_factor = 0.75);
     ~HashMap();
     HashMap(const HashMap& other);
 
