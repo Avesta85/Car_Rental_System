@@ -24,9 +24,13 @@ public:
 	Car* get_car() const;
 	Customer* get_customer() const;
 
-	Date get_startDate() const;
-	Date get_endDate() const;
-	Date get_requestDate() const;
+	const Date& get_startDate() const;
+	const Date& get_endDate() const;
+	const Date& get_requestDate() const;
+
+	Date& get_startDate();
+	Date& get_endDate();
+	Date& get_requestDate();
 
 
 	// upd 

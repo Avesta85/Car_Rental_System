@@ -8,14 +8,14 @@ public:
 	
 	// create and delete
 	User();
-	User(const std::string& username  , const std::string& hashedpass);
-	virtual ~User();
+	User(const std::string& username, const std::string& hashedpass);
+	virtual ~User() = 0;
 
 	// getter
 
 	std::string get_username() const;
 	std::string get_hashedpass() const;
-	bool is_blocked()const;
+	bool is_blocked() const;
 
 	// upd
 	void set_username(const std::string& new_uname);
