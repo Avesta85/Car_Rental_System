@@ -1,17 +1,13 @@
 #pragma once
-#include "mSTL/DoublyList.h"
-#include "mSTL/mVector.h"
+#include "DoublyList.h"
+#include "mVector.h"
 typedef unsigned long long size_t;
-
-
-
-
 
 template<typename KT , typename VT , typename HashFunction>
 class HashMap {
 public:
 //create and delete
-    HashMap(size_t init_size = 100 , float max_load_factor = 0.80);
+    HashMap(size_t init_size = 101 , float max_load_factor = 0.75);
     ~HashMap();
     HashMap(const HashMap& other);
 
@@ -51,6 +47,7 @@ private:
     float load_factor() const;
     size_t get_bucket_index(const KT& key)  const;
     void rehash(size_t new_size);
+    size_t next_size();
 };
 
 template<typename KT, typename VT, typename HashFunction>
@@ -112,7 +109,7 @@ void HashMap<KT, VT, HashFunction>::insert(const KT &key, const VT &value) {
         _size++;
     }
     if (load_factor() > _Max_Load_Factor) {
-        rehash(_buckets.size() * 2);
+        rehash(next_size());
     }
 }
 
@@ -159,6 +156,41 @@ void HashMap<KT, VT, HashFunction>::rehash(size_t new_size) {
         }
     }
     _buckets = new_buckets;
+}
+
+template<typename KT, typename VT, typename HashFunction>
+size_t HashMap<KT, VT, HashFunction>::next_size() {
+    static size_t prime[24] = {
+        193, 389, 769,
+        1543, 3079, 6151, 12289, 24593,
+        49157, 98317, 196613, 393241, 786433,
+        1572869, 3145739, 6291469, 12582917,
+        25165843, 50331653, 100663319,
+        201326611, 402653189, 805306457,
+        1610612741
+    };
+    static size_t count = 0;
+    if (count++ < 24)
+        return prime[count-1];
+
+    for (size_t i = _buckets.size() * 2 ; i < _buckets.size() * 2.4; ++i) {
+        bool flag = true;
+        if (i % 2 == 0 or i % 3 == 0)
+            continue;
+
+        for (size_t j = 5; j * j <= i; j += 6)
+        {
+            if (i % j == 0 or i % (j + 2) == 0)
+                flag = false;
+                break;
+        }
+
+        if (flag)
+            return i;
+    }
+    return size_t(_buckets.size() * 2.6) + 1;
+
+
 }
 
 template<typename KT, typename VT, typename HashFunction>
