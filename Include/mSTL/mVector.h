@@ -20,6 +20,7 @@ public:
 	T* end();
 	
 	T& at(size_t index);
+	T& back();
 	//upd
 	
 	void reserve(size_t size_);
@@ -35,6 +36,7 @@ public:
 	mVector<T>& operator=(const mVector<T>& other);
 	//mVector<T>& operator=(mVector<T>&& other) noexcept;
 	T& operator [](size_t index);
+	T& operator [](size_t index) const;
 
 
 private:
@@ -106,6 +108,13 @@ inline T& mVector<T>::at(size_t index)
 		throw std::out_of_range("Index out of bounds");
 	
 	return m_container[index];
+}
+
+template<typename T>
+T & mVector<T>::back() {
+	if (m_size > 0 )
+		return m_container[m_size-1];
+	throw std::out_of_range("Index out of bounds");
 }
 
 template<typename T>
@@ -188,5 +197,10 @@ inline mVector<T>& mVector<T>::operator=(const mVector<T>& other)
 template<typename T>
 inline T& mVector<T>::operator[](size_t index)
 {
+	return m_container[index];
+}
+
+template<typename T>
+T & mVector<T>::operator[](size_t index) const {
 	return m_container[index];
 }

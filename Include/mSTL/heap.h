@@ -11,13 +11,13 @@ public:
 
 	Heap(const Heap<T,Compare>& other);
 	
-	Heap(const mVector<T>& base);
+	Heap(mVector<T>& base);
 	
 	~Heap();
 
 	// getter
 		
-	T& top()const;
+	T& top();
 	
 	size_t size() const;
 
@@ -52,22 +52,22 @@ inline Heap<T, Compare>::Heap()
 
 template<typename T, typename Compare>
 inline Heap<T, Compare>::Heap(const Heap<T, Compare>& other)
-	:m_container(other.m_container)
+	:m_container(other.m_container), m_comp(other.m_comp)
 {
 	if (m_container.size() == 0)
 		m_container.push_back(T());
 }
 
 template<typename T, typename Compare>
-inline Heap<T, Compare>::Heap(const mVector<T>& base)
-	:m_container()
+inline Heap<T, Compare>::Heap(mVector<T>& base)
+	: m_container()
 {
 	m_container.reserve(base.size() + 1);
 	m_container.push_back(T());
-	for (size_t i = 0; i < base.size(); i++) m_container[i + 1] = base[i];
-	for (size_t i = (m_container.size() - 1)/2; i >= 1; i--)
+	for (size_t i = 0; i < base.size(); i++)
+		m_container.push_back(base[i]);
+	for (size_t i = (m_container.size() - 1) / 2; i >= 1; i--)
 		downHeap(i);
-	
 }
 
 template<typename T, typename Compare>
@@ -77,7 +77,7 @@ inline Heap<T, Compare>::~Heap()
 }
 
 template<typename T, typename Compare>
-inline T& Heap<T, Compare>::top() const
+inline T& Heap<T, Compare>::top()
 {
 	if (m_container.size() < 2)
 		throw std::out_of_range("Heap is empty");
@@ -121,6 +121,7 @@ template<typename T, typename Compare>
 inline void Heap<T, Compare>::clear()
 {
 	m_container.clear();
+	m_container.push_back(T());
 }
 
 template<typename T, typename Compare>

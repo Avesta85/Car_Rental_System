@@ -1,18 +1,11 @@
 #pragma once
-#include "mSTL/DoublyList.h"
-#include "mSTL/HashMap.h"
-#include "mSTL/AVLmap.h"
+#include "../mSTL/DoublyList.h"
+#include "../mSTL/HashMap.h"
+#include "../mSTL/AVLmap.h"
 #include "car.h"
+#include "reservation.h"
 
 class CarSchedule;
-
-
-
-enum class update_status {
-	deleted,
-	updated,
-	added
-};
 
 class CarService final{
 
@@ -25,24 +18,23 @@ public:
 	// getter
 
 	Car* findById(const std::string& carID) const;
-	CarSchedule* getSchedule(const std::string& carID) const;
+	CarSchedule* getSchedule(const std::string& carID);
 
-	const mVector<Car*> findByTitle(const std::string& title) const;
-	const mVector<Car*> findByBrand(const std::string& Brand) const;
-	const mVector<Car*> findByType(const std::string& type) const;
+	const mVector<Car*>& findByTitle(const std::string& title) const;
+	const mVector<Car*>& findByBrand(const std::string& Brand) const;
+	const mVector<Car*>& findByType(const std::string& type) const;
 
-	const mVector<Car*> findByPrice(double minp, double maxp) const;
-
-	
+	mVector<Car*> findByPrice(double minp, double maxp);
 	// upd 
-	void loadCar(const DoublyList<Car*>& cars);
+	void loadCars(mVector<pair<Car* , CarSchedule* >>& cars);
 
-	void addCar(Car* car);
+	void addCar(Car* car , CarSchedule* schedule , bool _isnew);
 
 	void removeCar(const std::string& carid);
 
-	void save();
+	void saveRequest(); // write after creat file manager class;
 
+	void clearALL();
 private:
 
 	CarService();
@@ -51,6 +43,8 @@ private:
 	DoublyList<Car*> _cars;
 	
 	HashMap<std::string , Car*> _carIdIndex;
+
+	HashMap<std::string, CarSchedule* > _carId_schedule;
 	
 	AVLmap<std::string, mVector<Car*>> _titleIndex;
 
@@ -59,7 +53,5 @@ private:
 	HashMap<std::string, mVector<Car*>> _typeIndex;
 
 	AVLmap<double, mVector<Car*>> _priceIndex;
-	
-	DoublyList<pair<update_status, std::string>> updated_cars;
-	
+
 };

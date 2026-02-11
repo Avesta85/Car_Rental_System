@@ -1,9 +1,10 @@
 #pragma once
+#include <cstddef>
 #include "DoublyList.h"
+#include "mfunction.h"
 #include "mVector.h"
-typedef unsigned long long size_t;
 
-template<typename KT , typename VT , typename HashFunction>
+template<typename KT , typename VT , typename HashFunction = mf::Hash<KT>>
 class HashMap {
 public:
 //create and delete
@@ -31,10 +32,13 @@ public:
 private:
     // class
     class Node {
+    public:
         KT _key;
         VT _value;
-        Node(KT key , VT value): _key(key), _value(value) {}
+        Node() : _key(), _value() {}
+        Node(const KT& key, const VT& value): _key(key), _value(value) {}
         bool operator==(const Node &other) const { return _key == other._key; }
+        bool operator!=(const Node &other) const { return !(*this == other); }
     };
     // variable
     using Bucket = DoublyList<Node>;
@@ -51,9 +55,9 @@ private:
 
 template<typename KT, typename VT, typename HashFunction>
 HashMap<KT, VT, HashFunction>::HashMap(size_t init_size , float max_load_factor )
-    : _buckets(init_size), _hashFunction(init_size) , _size(0) , _Max_Load_Factor(max_load_factor)
+    : _hashFunction(), _size(0) , _Max_Load_Factor(max_load_factor)
 {
-    ;
+    _buckets.resize(init_size);
 }
 
 template<typename KT, typename VT, typename HashFunction>
@@ -92,16 +96,17 @@ VT * HashMap<KT, VT, HashFunction>::find(const KT &key) const {
 template<typename KT, typename VT, typename HashFunction>
 void HashMap<KT, VT, HashFunction>::clear() {
     _size = 0;
-    _buckets.clear();
+    for (size_t i = 0; i < _buckets.size(); i++)
+        _buckets[i].clear();
 }
 
 template<typename KT, typename VT, typename HashFunction>
 void HashMap<KT, VT, HashFunction>::insert(const KT &key, const VT &value) {
-    auto hashed_key = get_hashed_key(key);
-    auto && list = _buckets[hashed_key];
-    auto it = list.find(Node(key , value));
+    auto index = get_bucket_index(key);
+    auto& list = _buckets[index];
+    auto it = list.find(Node(key, VT()));
     if (it != list.end()) {
-        *(it)._value = value;
+        (*it)._value = value;
     }
     else {
         list.push_front(Node(key , value));
@@ -117,7 +122,7 @@ bool HashMap<KT, VT, HashFunction>::erase(const KT &key) {
     auto index = get_bucket_index(key);
     auto it = _buckets[index].find(Node(key , VT()));
     if (it != _buckets[index].end()) {
-        _buckets[index].erase(it);
+        _buckets[index].remove(it);
         _size--;
         return true;
     }
@@ -128,7 +133,7 @@ bool HashMap<KT, VT, HashFunction>::erase(const KT &key) {
 
 template<typename KT, typename VT, typename HashFunction>
 HashMap<KT, VT, HashFunction> & HashMap<KT, VT, HashFunction>::operator=(const HashMap &other) {
-    if (other == *this) {
+    if (&other == this) {
         return *this;
     }
     clear();
@@ -147,11 +152,15 @@ size_t HashMap<KT, VT, HashFunction>::get_bucket_index(const KT &key) const {
 
 template<typename KT, typename VT, typename HashFunction>
 void HashMap<KT, VT, HashFunction>::rehash(size_t new_size) {
-    mVector<Bucket> new_buckets(new_size);
-    for (Bucket& bucket : _buckets) {
-        for (node& node : bucket) {
-            auto newHash = _hashFunction(node._key) % new_size;
-            new_buckets[newHash] = node;
+    mVector<Bucket> new_buckets;
+    new_buckets.resize(new_size);
+    for (size_t i = 0; i < _buckets.size(); i++) {
+        for (auto it = _buckets[i].begin(); it != _buckets[i].end(); ) {
+            auto nodeIt = it;
+            ++it;
+            size_t newHash = _hashFunction((*nodeIt)._key) % new_size;
+            new_buckets[newHash].push_back((*nodeIt));
+            _buckets[i].remove(nodeIt);
         }
     }
     _buckets = new_buckets;

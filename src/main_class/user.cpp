@@ -1,37 +1,35 @@
-#include "main_class/user.h"
+#include "../../Include/main_class/user.h"
 
-
-inline User::User() : _username("empty"), _HashedPassword("none"), _blocked(true) { ; }
-
-inline User::User(const std::string& username, const std::string& hashedpass)
-	:_username(username), _HashedPassword(hashedpass), _blocked(false)
-{
-	;
+User::User()
+    : _username(), _HashedPassword(), _blocked(false) {
 }
 
-inline std::string User::get_username() const
-{
-	return _username;
+User::User(const std::string& username, const std::string& hashedpass)
+    : _username(username), _HashedPassword(hashedpass), _blocked(false) {
 }
 
-inline std::string User::get_hashedpass() const {
-	return _HashedPassword;
+User::~User() = default;
+
+std::string User::get_username() const {
+    return _username;
 }
 
-inline bool User::is_blocked() const
-{
-	return _blocked;
+std::string User::get_hashedpass() const {
+    return _HashedPassword;
 }
 
-// upd
-inline void User::set_username(const std::string& new_uname) {
-	_username = new_uname;
+bool User::is_blocked() const {
+    return _blocked;
 }
 
-inline void User::set_hashedPassword(const std::string& new_hpass) {
-	_HashedPassword = new_hpass;
+void User::set_username(const std::string& new_uname) {
+    _username = new_uname;
 }
 
-inline void User::set_blocked_status(bool new_status) {
-	_blocked = new_status;
+void User::set_hashedPassword(const std::string& new_hpass) {
+    _HashedPassword = new_hpass;
+}
+
+void User::set_blocked_status(bool new_status) {
+    _blocked = new_status;
 }

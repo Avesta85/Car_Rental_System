@@ -1,36 +1,44 @@
 #pragma once
-
+#include <string>
 
 namespace mf {
-    template<typename T>
-    T &max(const T &ele1, const T &ele2) {
+	template<typename T>
+	T max(const T &ele1, const T &ele2) {
         return (ele1 > ele2) ? ele1 : ele2;
     }
+    template<typename T>
+    T& max(T &ele1, T &ele2) {
+	    return (ele1 > ele2) ? ele1 : ele2;
+	}
 
     template<typename T>
-    T &min(const T &ele1, const T &ele2) {
-        return (ele1 > ele2) ? ele1 : ele2;
+	T min(const T &ele1, const T &ele2) {
+        return (ele1 < ele2) ? ele1 : ele2;
     }
+    template<typename T>
+    T& min( T &ele1,  T &ele2) {
+	    return (ele1 < ele2) ? ele1 : ele2;
+	}
 
     template<typename T>
     class less {
+    public:
         less() = default;
-
         ~less() = default;
 
-        bool operator ()(const T &ele1, const T &ele2) {
-            return ele2 < ele1;
+        bool operator ()(const T &ele1, const T &ele2) const {
+            return ele1 < ele2;
         }
     };
 
     template<typename T>
     class greater {
+    public:
         greater() = default;
-
         ~greater() = default;
 
-        bool operator ()(const T &ele1, const T &ele2) {
-            return ele2 > ele1;
+        bool operator ()(const T &ele1, const T &ele2) const {
+            return ele1 > ele2;
         }
     };
 

@@ -16,8 +16,7 @@ struct Car {
 		const std::string& type,
 		double price_per_day);
 
-	static Car from_str(std::string& Car_form);
-	std::string to_str();
+	std::string to_string()const;
 };
 
 

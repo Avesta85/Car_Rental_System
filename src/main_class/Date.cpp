@@ -23,6 +23,10 @@ size_t Date::day() {
     return _D;
 }
 
+size_t Date::dayDist() {
+    return _D + _M*30 + _Y*365;
+}
+
 std::string Date::printed(bool _TimeDetail, bool _24format) const {
     std::ostringstream oss;
     oss << std::setw(2) << std::setfill('0') << _Y << " / "
@@ -34,6 +38,12 @@ std::string Date::printed(bool _TimeDetail, bool _24format) const {
     return oss.str();
 }
 
+std::string Date::toDbString() const {
+    std::ostringstream oss;
+    oss << _Y << " " << _M << " " << _D << " "
+        << time.hour() << " " << time.minute() << " " << time.second();
+    return oss.str();
+}
 
 void Date::setYear(size_t yy) {
     if (yy >= 0) {
@@ -44,7 +54,7 @@ void Date::setYear(size_t yy) {
 }
 
 void Date::setMonth(size_t mm) {
-    if (mm >= 1 && mm <= 12) {
+    if (mm >= 0 && mm <= 12) {
         _M = mm;
     } else {
         throw std::out_of_range("Month must be between 1 and 12");
@@ -52,7 +62,7 @@ void Date::setMonth(size_t mm) {
 }
 
 void Date::setDay(size_t dd) {
-    if (dd >= 1 && dd <= 31) {
+    if (dd >= 0 && dd <= 31) {
         _D = dd;
     } else {
         throw std::out_of_range("Day must be between 1 and 31");
@@ -69,7 +79,7 @@ void Date::clear() {
 }
 
 bool Date::operator ==(const Date &other) const {
-    return (_Y == other._Y && _M == other._M && _D == other._D);
+    return (_Y == other._Y && _M == other._M && _D == other._D && other.time == this->time);
 }
 
 bool Date::operator !=(const Date &other) const {
@@ -81,7 +91,9 @@ bool Date::operator >(const Date &other) const {
     if (_Y < other._Y) return false;
     if (_M > other._M) return true;
     if (_M < other._M) return false;
-    return _D > other._D;
+    if (_D > other._D) return true;
+    if (_D < other._D) return false;
+    return this->time > other.time;
 }
 
 bool Date::operator <(const Date &other) const {
@@ -98,9 +110,9 @@ bool Date::operator >=(const Date &other) const {
 
 
 Date Date::operator +(const Date &other) {
-    size_t newYear = _Y + other._Y;
-    size_t newMonth = _M + other._M;
-    size_t newDay = _D + other._D;
+    size_t newYear = (const unsigned long long)_Y + other._Y;
+    size_t newMonth = (const unsigned long long)_M + other._M;
+    size_t newDay = (const unsigned long long)_D + other._D;
 
     if (newDay > 31) {
         newDay -= 31;
@@ -115,26 +127,18 @@ Date Date::operator +(const Date &other) {
 }
 
 Date Date::operator -(const Date &other) {
-    if (*this < other) {
+    // For this project we only use the *magnitude* of the difference in days
+    // (see Reservation::calculate_credit which calls .dayDist()).
+    // To avoid unsigned underflow and weird Y/M borrow bugs, compute directly
+    // on the scalar dayDist() values and encode the result entirely in _D.
+    long long thisDays  = static_cast<long long>(dayDist());
+    long long otherDays = static_cast<long long>(other._D + other._M * 30 + other._Y * 365);
+    if (thisDays < otherDays) {
         throw std::invalid_argument("First date must be greater than or equal to second date");
     }
-
-    size_t newYear = _Y - other._Y;
-    size_t newMonth = _M - other._M;
-    size_t newDay = _D - other._D;
-
-
-    if (newDay < 0) {
-        newDay += 31;
-        newMonth--;
-    }
-
-    if (newMonth < 1) {
-        newMonth += 12;
-        newYear--;
-    }
-
-    return Date(newYear, newMonth, newDay);
+    long long diff = thisDays - otherDays;
+    // Store the difference purely in the day field; Y and M are zero.
+    return Date(0, 0, static_cast<size_t>(diff));
 }
 
 Date &Date::operator +=(const Date &other) {

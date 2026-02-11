@@ -1,9 +1,8 @@
 #pragma once
-#include <mSTL/AVLmap.h>
-#include <mSTL/heap.h>
-#include <main_class/reservation.h>
-#include "main_class/Rental.h"
-
+#include "reservation.h"
+#include "../mSTL/mVector.h"
+#include "../mSTL/AVLmap.h"
+#include "../mSTL/heap.h"
 
 enum class scheduleStatus {
 	Rented,
@@ -13,24 +12,39 @@ enum class scheduleStatus {
 
 class CarSchedule{
 public:
-
-	CarSchedule();
+	// create and delete
 	CarSchedule( mVector<Reservation *>& reservationList, mVector<Reservation*>& waitList
-				,const Rental& current_details , scheduleStatus status);
+				,scheduleStatus status);
 
+
+
+
+	// access
 	bool hasConflict(const Date& start, const Date& end) const;
+    Reservation* current_Rental_detail();
+    scheduleStatus status() const;
+    std::string PrintDetailes();
+	// upd
 	bool addReservation(Reservation* r);
-	void cancelReservation(Reservation* r);
+	bool cancelReservation(Reservation* r);
+	void set_status(scheduleStatus status);
+	void next_Reservation();
+	void repair();
 
-private:
-	
+	private:
+
+	struct WaitListCompare {
+		bool operator()(Reservation* elem1, Reservation* elem2) const {
+			return elem1->get_requestDate() < elem2->get_requestDate();
+		}
+	};
+
+	using WaitListHeap = Heap<Reservation*, WaitListCompare>;
+
 	AVLmap<Date, Reservation*> _reservations;
 
-	Heap < Reservation*, decltype([](Reservation* elem1, Reservation* elem2) {
-		return elem1->get_requestDate() < elem2->get_requestDate();
-		}) > _waitList;
-	
-	Rental _current_Rented;
+	WaitListHeap _waitList; // -> top == current reservation
 
 	scheduleStatus _status;
+
 };

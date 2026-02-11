@@ -17,6 +17,8 @@ public:
 	std::string get_hashedpass() const;
 	bool is_blocked() const;
 
+	virtual std::string get_role() const = 0;
+
 	// upd
 	void set_username(const std::string& new_uname);
 	void set_hashedPassword(const std::string& new_hpass);

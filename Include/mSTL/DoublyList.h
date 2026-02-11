@@ -1,5 +1,7 @@
 #pragma once
 #include <stdexcept>
+
+#include "main_class/CarSchedule.h"
 // -------------Doubly Node
 
 template<typename T>
@@ -9,7 +11,7 @@ public:
 	//create and delete
 
 	DNode();
-	DNode(const T& value = T(), DNode<T>* next = nullptr, DNode<T>* prev = nullptr);
+	DNode(const T& value, DNode<T>* next = nullptr, DNode<T>* prev = nullptr);
 	DNode(const DNode& other);
 	~DNode();
 
@@ -48,23 +50,20 @@ private:
 
 template<typename T>
 inline DNode<T>::DNode()
-	:m_nextPtr(nullptr), m_prevPtr(nullptr)
+	: m_Data(), m_nextPtr(nullptr), m_prevPtr(nullptr)
 {
-	;
 }
 
 template<typename T>
 inline DNode<T>::DNode(const T& value, DNode<T>* next, DNode<T>* prev)
-	:m_Data(value), m_nextPtr(next), m_prevPtr(prev)
+	: m_Data(value), m_nextPtr(next), m_prevPtr(prev)
 {
-	;
 }
 
 template<typename T>
 inline DNode<T>::DNode(const DNode& other)
-	:m_Data(other.m_Data), m_nextPtr(other.m_nextPtr), m_prevPtr(other.m_prevPtr)
+	: m_Data(other.m_Data), m_nextPtr(other.m_nextPtr), m_prevPtr(other.m_prevPtr)
 {
-	;
 }
 
 template<typename T>
@@ -162,8 +161,6 @@ public:
 
 		bool operator!=(const typename DoublyList<T>::Iterator& other) const;
 
-	protected:
-		
 		DNode<T>* getNode();
 		
 	private:
@@ -176,6 +173,7 @@ public:
 	DoublyList();
 
 	DoublyList(const DoublyList<T>& other);
+	DoublyList(mVector<T>& other);
 
 	~DoublyList();
 
@@ -191,17 +189,16 @@ public:
 
 	typename DoublyList<T>::Iterator end() const;
 
-	typename DoublyList<T>::Iterator find(const T& elem);
+	typename DoublyList<T>::Iterator find(const T &elem);
 	//upd
 	void clear();
 	typename DoublyList<T>::Iterator insertAfter(typename DoublyList<T>::Iterator it, const T& elem);
 	typename DoublyList<T>::Iterator insertbefore(typename DoublyList<T>::Iterator it, const T& elem);
-	void remove(typename DoublyList<T>::Iterator& it);
+	void remove(typename DoublyList<T>::Iterator it);
 	typename DoublyList<T>::Iterator push_back(const T& elem);
 	typename DoublyList<T>::Iterator push_front(const T& elem);
 	void pop_front();
 	void pop_back();
-	void clear();
 
 	//operator
 	DoublyList<T>& operator = (const DoublyList<T>& other);
@@ -278,8 +275,8 @@ template<typename T>
 inline DoublyList<T>::DoublyList()
 	:m_size(0)
 {
-	m_head_dummy = new DNode();
-	m_tail_dummy = new DNode();
+	m_head_dummy = new DNode<T>();
+	m_tail_dummy = new DNode<T>();
 
 	m_head_dummy->setNext(m_tail_dummy);
 	m_tail_dummy->setPrev(m_head_dummy);
@@ -288,13 +285,22 @@ inline DoublyList<T>::DoublyList()
 template<typename T>
 inline DoublyList<T>::DoublyList(const DoublyList<T>& other)
 {
-	m_head_dummy = new DNode();
-	m_tail_dummy = new DNode();
+	m_head_dummy = new DNode<T>();
+	m_tail_dummy = new DNode<T>();
 
 	m_head_dummy->setNext(m_tail_dummy);
 	m_tail_dummy->setPrev(m_head_dummy);
 	for (T& elem : other)
 		this->push_back(elem);
+}
+
+template<typename T>
+DoublyList<T>::DoublyList(mVector<T> &other)
+	: DoublyList() // initialize dummy head/tail like default constructor
+{
+	for (auto& p : other) {
+		this->push_back(p);
+	}
 }
 
 template<typename T>
@@ -330,9 +336,9 @@ inline typename DoublyList<T>::Iterator DoublyList<T>::end() const
 }
 
 template<typename T>
-inline typename DoublyList<T>::Iterator DoublyList<T>::find(const T& elem) {
-	DNode<T>* cur = m_head_dummy;
-	while (cur != nullptr and cur->value() != elem) {
+inline typename DoublyList<T>::Iterator DoublyList<T>::find(const T &elem) {
+	DNode<T>* cur = m_head_dummy->next();
+	while (cur != m_tail_dummy && cur->value() != elem) {
 		cur = cur->next();
 	}
 	return Iterator(cur);
@@ -347,7 +353,7 @@ inline void DoublyList<T>::clear()
 		cur = tmp;
 	}
 	m_head_dummy->setNext(m_tail_dummy);
-	m_tail_dummy->setNext(m_head_dummy);
+	m_tail_dummy->setPrev(m_head_dummy);
 	m_size = 0;
 }
 
@@ -358,6 +364,7 @@ inline DoublyList<T>& DoublyList<T>::operator=(const DoublyList<T>& other)
 
 	for (T& elem : other)
 		this->push_back(elem);
+	return *this;
 }
 
 template<typename T>
@@ -384,7 +391,7 @@ inline typename DoublyList<T>::Iterator DoublyList<T>::insertbefore(typename Dou
 }
 
 template<typename T>
-inline void DoublyList<T>::remove(typename DoublyList<T>::Iterator& it)
+inline void DoublyList<T>::remove(typename DoublyList<T>::Iterator it)
 {
 	DNode<T>* prev = it.getNode()->prev();
 	DNode<T>* nxt = it.getNode()->next();
@@ -421,7 +428,7 @@ inline void DoublyList<T>::pop_front()
 		throw std::runtime_error("pop called on empty doubly list");
 	DNode<T>* rm = m_head_dummy->next();
 	rm->next()->setPrev(rm->prev());
-	rm->prev()->setNext(rm->next);
+	rm->prev()->setNext(rm->next());
 	m_size--;
 	delete rm;
 }
@@ -433,7 +440,7 @@ inline void DoublyList<T>::pop_back()
 		throw std::runtime_error("pop called on empty doubly list");
 	DNode<T>* rm = m_tail_dummy->prev();
 	rm->next()->setPrev(rm->prev());
-	rm->prev()->setNext(rm->next);
+	rm->prev()->setNext(rm->next());
 	m_size--;
 	delete rm;
 }

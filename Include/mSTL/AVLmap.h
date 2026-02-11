@@ -11,17 +11,17 @@ struct BNode
 
 	size_t _height;
 	VT _value;
-	KT BKey;
+	KT _key;
 
 	BNode()
-		:_par(nullptr), _left(nullptr), _right(nullptr), _height(1), _value(VT()), BKey(nullptr)
+		:_par(nullptr), _left(nullptr), _right(nullptr), _height(1), _value(VT()), _key(KT())
 	{
 		;
 	}
 
 	BNode(const KT& key, const VT& value, BNode<KT, VT>* par = nullptr, BNode<KT, VT>* left = nullptr
 		, BNode<KT, VT>* right = nullptr)
-		:_par(par), _left(left), _right(right), _height(1), _value(value), BKey(key)
+		:_par(par), _left(left), _right(right), _height(1), _value(value), _key(key)
 	{
 		;
 	}
@@ -41,12 +41,13 @@ public:
 
 	//getter
 
-	BNode<KT, VT>* find(const KT& key);
-	BNode<KT, VT>* upper_bound(const KT& key);
-	BNode<KT, VT>* lower_bound(const KT& key);
-	BNode<KT, VT>* get_min(BNode<KT, VT>* root);
-	BNode<KT, VT>* get_max(BNode<KT, VT>* root);
-	BNode<KT, VT>* end();
+	BNode<KT, VT>* find(const KT& key) const;
+	BNode<KT, VT>* upper_bound(const KT& key) const;
+	BNode<KT, VT>* lower_bound(const KT& key) const;
+	mVector<VT> Range_query(const KT& begin , const KT& end) const;
+	BNode<KT, VT>* get_min(BNode<KT, VT>* root) const;
+	BNode<KT, VT>* get_max(BNode<KT, VT>* root) const;
+	BNode<KT, VT>* end() const;
 	bool isLeaf(BNode<KT, VT>* node);
 	bool empty();
 	size_t size();
@@ -88,16 +89,17 @@ private:
 
 	bool remove(BNode<KT, VT>* current);
 
-	BNode<KT, VT>* search(const KT& key , BNode<KT, VT>* root);
+	void clearRecursive(BNode<KT, VT>* node);
+
+	BNode<KT, VT>* search(const KT& key , BNode<KT, VT>* root) const;
 };
 
 template<typename KT, typename VT>
 inline AVLmap<KT, VT>::AVLmap()
-	:m_size(0)
+	:m_root(nullptr), m_size(0)
 {
 	dummy = new BNode<KT, VT>(KT(), VT());
 	m_end = new BNode<KT, VT>(KT(), VT());
-
 }
 
 template<typename KT, typename VT>
@@ -109,7 +111,7 @@ inline AVLmap<KT, VT>::~AVLmap()
 }
 
 template<typename KT, typename VT>
-BNode<KT, VT> * AVLmap<KT, VT>::find(const KT &key) {
+BNode<KT, VT> * AVLmap<KT, VT>::find(const KT &key) const{
 	return search(key , m_root);
 }
 
@@ -126,14 +128,14 @@ size_t AVLmap<KT, VT>::size() {
 
 
 template<typename KT, typename VT>
-inline BNode <KT, VT>* AVLmap<KT, VT>::end()
+inline BNode <KT, VT>* AVLmap<KT, VT>::end() const
 {
 	return this->m_end;
 }
 template<typename KT, typename VT>
 inline BNode <KT, VT>* AVLmap<KT, VT>::add(const KT& key, const VT& value)
 {
-	pair<BNode<KT, VT>*, bool > cur;
+	pair<BNode<KT, VT>*, bool > cur(dummy , false);
 	if (empty()) {
 		cur = insert(dummy, key, value);
 		m_root = cur.first;
@@ -164,21 +166,15 @@ inline void AVLmap<KT, VT>::pop(BNode<KT, VT>* node)
 template<typename KT, typename VT>
 inline void AVLmap<KT, VT>::clear()
 {
-	auto node = m_root;
-	if (node == nullptr)
-		return;
-	if (isLeaf(node))
-		delete node;
-	clear(node->_left);
-	clear(node->_right);
-
-	delete node;
+	clearRecursive(m_root);
+	m_root = nullptr;
+	m_size = 0;
 }
 
 template<typename KT, typename VT>
 inline VT& AVLmap<KT, VT>::operator[](const KT& key)
 {
-	BNode <KT, VT>* cur = search(key);
+	BNode <KT, VT>* cur = search(key, m_root);
 	if (cur != m_end) {
 		return cur->_value;
 	}
@@ -187,15 +183,15 @@ inline VT& AVLmap<KT, VT>::operator[](const KT& key)
 	}
 }
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::search( const KT& key , BNode<KT, VT>* root)
+inline BNode<KT, VT>* AVLmap<KT, VT>::search( const KT& key , BNode<KT, VT>* root) const
 {
 	BNode<KT, VT>* cur = root;
 
-	while (cur != nullptr and cur->_Key != key) {
+	while (cur != nullptr and cur->_key != key) {
 
 		if (key < cur->_key)
 			cur = cur->_left;
-		else if (key > cur->_Key)
+		else if (key > cur->_key)
 			cur = cur->_right;
 
 	}
@@ -205,16 +201,16 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::search( const KT& key , BNode<KT, VT>* roo
 }
 
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::upper_bound(const KT& key)
+inline BNode<KT, VT>* AVLmap<KT, VT>::upper_bound(const KT& key)const
 {
 	BNode<KT, VT>* cur = m_root;
 	BNode<KT, VT>* last_left = nullptr;
-	while (cur != nullptr and cur->_Key != key) {
-		if (cur->_Key > key) {
+	while (cur != nullptr and cur->_key != key) {
+		if (cur->_key > key) {
 			last_left = cur;
 			cur = cur->_left;
 		}
-		else if (cur->_Key < key) {
+		else if (cur->_key < key) {
 			cur = cur->_right;
 		}
 	}
@@ -236,16 +232,16 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::upper_bound(const KT& key)
 }
 
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::lower_bound(const KT& key)
+inline BNode<KT, VT>* AVLmap<KT, VT>::lower_bound(const KT& key)const
 {
 	BNode<KT, VT>* cur = m_root;
 	BNode<KT, VT>* last_right = nullptr;
-	while (cur != nullptr and cur->_Key != key) {
-		if (cur->_Key > key) {
+	while (cur != nullptr and cur->_key != key) {
+		if (cur->_key > key) {
 
 			cur = cur->_left;
 		}
-		else if (cur->_Key < key) {
+		else if (cur->_key < key) {
 			last_right = cur;
 			cur = cur->_right;
 		}
@@ -268,32 +264,62 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::lower_bound(const KT& key)
 }
 
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::get_min(BNode<KT, VT>* root)
+mVector<VT> AVLmap<KT, VT>::Range_query(const KT &begin, const KT &end) const
 {
-	BNode<KT, VT>* cur = root;
-	while (cur != nullptr and !isLeaf(cur)) {
-		cur = cur->_left;
-	}
-	if (cur == nullptr)
-		return m_end;
+	mVector<BNode<KT, VT> *> stc;
+	mVector<VT> res;
+	stc.push_back(m_root);
 
+	while (stc.size() > 0) {
+		auto top = stc.back();
+		stc.pop_back();
+		if ( top == nullptr)
+			continue;
+
+		if (top->_key >= begin and top->_key <= end) {
+			res.push_back(top->_value);
+			stc.push_back(top->_left);
+			stc.push_back(top->_right);
+		}
+		else if ( top->_key <=begin) {
+			if (top->_key == begin)
+				res.push_back(top->_value);
+			stc.push_back(top->_right);
+		}
+		else {
+			if (top->_key == end)
+				res.push_back(top->_value);
+			stc.push_back(top->_left);
+		}
+	}
+
+	return res;
+}
+
+template<typename KT, typename VT>
+inline BNode<KT, VT>* AVLmap<KT, VT>::get_min(BNode<KT, VT>* root)const
+{
+	if (root == nullptr)
+		return m_end;
+	BNode<KT, VT>* cur = root;
+	while (cur->_left != nullptr)
+		cur = cur->_left;
 	return cur;
 }
 template<typename KT, typename VT>
-inline BNode<KT, VT>* AVLmap<KT, VT>::get_max(BNode<KT, VT>* root)
+inline BNode<KT, VT>* AVLmap<KT, VT>::get_max(BNode<KT, VT>* root) const
 {
-	BNode<KT, VT>* cur = root;
-	while (cur != nullptr and !isLeaf(cur)) {
-		cur = cur->_right;
-	}
-	if (cur == nullptr)
+	if (root == nullptr)
 		return m_end;
+	BNode<KT, VT>* cur = root;
+	while (cur->_right != nullptr)
+		cur = cur->_right;
 	return cur;
 }
 template<typename KT, typename VT>
 inline bool AVLmap<KT, VT>::isLeaf(BNode<KT, VT>* node)
 {
-	return (node->_left != nullptr or node->_right != nullptr);
+	return node == nullptr || (node->_left == nullptr && node->_right == nullptr);
 }
 
 template<typename KT, typename VT>
@@ -309,7 +335,7 @@ inline int AVLmap<KT, VT>::get_balance(BNode<KT, VT> *node)
 {
 	if (node == nullptr)
 		throw std::runtime_error("nullptr passed for get balance");
-	return (node->_left ? node->_left->_hight : 0) - (node->_right ? node->_right->_hight : 0);
+	return (node->_left ? node->_left->_height : 0) - (node->_right ? node->_right->_height : 0);
 }
 
 template<typename KT, typename VT>
@@ -326,8 +352,8 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::Right_Rotate(BNode<KT, VT>* y)
 	if (z) z->_par = y;
 	x->_par = y->_par;
 	y->_par = x;
-	y->_hight = mf::max(y->_left ? y->_left->_hight : 0, y->_right ? y->_right->_hight : 0) + 1;
-	x->_hight = mf::max(x->_left ? x->_left->_hight : 0, x->_right ? x->_right->_hight : 0) + 1;
+	y->_height = mf::max(y->_left ? y->_left->_height : 0, y->_right ? y->_right->_height : 0) + 1;
+	x->_height = mf::max(x->_left ? x->_left->_height : 0, x->_right ? x->_right->_height : 0) + 1;
 
 	return x;
 }
@@ -346,8 +372,8 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::left_Rotate(BNode<KT, VT>* y)
 	if (z) z->_par = y;
 	x->_par = y->_par;
 	y->_par = x;
-	y->_hight = mf::max(y->_left ? y->_left->_hight : 0, y->_right ? y->_right->_hight : 0) + 1;
-	x->_hight = mf::max(x->_left ? x->_left->_hight : 0, x->_right ? x->_right->_hight : 0) + 1;
+	y->_height = mf::max(y->_left ? y->_left->_height : 0, y->_right ? y->_right->_height : 0) + 1;
+	x->_height = mf::max(x->_left ? x->_left->_height : 0, x->_right ? x->_right->_height : 0) + 1;
 
 	return x;
 }
@@ -357,11 +383,11 @@ inline pair<BNode<KT, VT>*, bool > AVLmap<KT, VT>::insert(BNode<KT, VT>* root, c
 {
 	BNode<KT, VT>* cur = root;
 	BNode<KT, VT>* par = root;
-	while (cur != nullptr and cur->_Key != key) {
+	while (cur != nullptr and cur->_key != key) {
 		par = cur;
 		if (key < cur->_key)
 			cur = cur->_left;
-		else if (key > cur->_Key)
+		else if (key > cur->_key)
 			cur = cur->_right;
 	}
 	if (cur != nullptr)
@@ -370,7 +396,7 @@ inline pair<BNode<KT, VT>*, bool > AVLmap<KT, VT>::insert(BNode<KT, VT>* root, c
 	auto _node = new BNode<KT, VT>(key, value);
 	_node->_par = par;
 	_node->_height = 1;
-	if (key < par->_Key) {
+	if (key < par->_key) {
 		par->_left = _node;
 	}
 	else {
@@ -394,7 +420,8 @@ inline bool AVLmap<KT, VT>::remove(BNode<KT, VT>* root, const KT& key)
 
 		if (cur->_left != nullptr and cur->_right != nullptr) {
 			BNode<KT, VT>* swcp = get_min(cur->_right);
-			*cur = *swcp;
+			cur->_key = swcp->_key;
+			cur->_value = swcp->_value;
 			remove(swcp);
 		}
 		else if (cur->_left != nullptr) {
@@ -431,11 +458,13 @@ template<typename KT, typename VT>
 inline void AVLmap<KT, VT>::updateTree(BNode<KT, VT>* par)
 {
 	do {
-		par->_height = 1 + mf::max(par->_left->_height, par->_right->_height);
-		size_t balance = get_balance(par);
+		size_t lh = par->_left ? par->_left->_height : 0;
+		size_t rh = par->_right ? par->_right->_height : 0;
+		par->_height = 1 + mf::max(lh, rh);
+		int balance = get_balance(par);
 		BNode<KT, VT>* parpar = par->_par;
 		bool flag = false;
-		if (parpar->_right == par)
+		if (parpar != nullptr && parpar->_right == par)
 			flag = true;
 		// balance check
 
@@ -464,10 +493,22 @@ inline void AVLmap<KT, VT>::updateTree(BNode<KT, VT>* par)
 			else {
 				parpar->_left = par;
 			}
+			if (parpar == dummy)
+				m_root = par;
 		}
 
 		par = parpar;
-	} while (par != m_root);
+	} while (par != nullptr && par != dummy);
+}
+
+template<typename KT, typename VT>
+inline void AVLmap<KT, VT>::clearRecursive(BNode<KT, VT>* node)
+{
+	if (node == nullptr || node == dummy || node == m_end)
+		return;
+	clearRecursive(node->_left);
+	clearRecursive(node->_right);
+	delete node;
 }
 
 template<typename KT, typename VT>
@@ -481,9 +522,9 @@ inline bool AVLmap<KT, VT>::remove(BNode<KT, VT>* cur)
 
 		if (cur->_left != nullptr and cur->_right != nullptr) {
 			BNode<KT, VT>* swcp = get_min(cur->_right);
-			*cur = *swcp;
+			cur->_key = swcp->_key;
+			cur->_value = swcp->_value;
 			remove(swcp);
-
 		}
 		else if (cur->_left != nullptr) {
 			cur->_left->_par = cur->_par;
