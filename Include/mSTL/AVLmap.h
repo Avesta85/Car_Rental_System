@@ -48,6 +48,7 @@ public:
 	BNode<KT, VT>* get_min(BNode<KT, VT>* root) const;
 	BNode<KT, VT>* get_max(BNode<KT, VT>* root) const;
 	BNode<KT, VT>* end() const;
+	mVector<VT> allValues() const;
 	bool isLeaf(BNode<KT, VT>* node);
 	bool empty();
 	size_t size();
@@ -92,6 +93,7 @@ private:
 	void clearRecursive(BNode<KT, VT>* node);
 
 	BNode<KT, VT>* search(const KT& key , BNode<KT, VT>* root) const;
+	void collectValues(BNode<KT, VT>* node, mVector<VT>& out) const;
 };
 
 template<typename KT, typename VT>
@@ -169,6 +171,10 @@ inline void AVLmap<KT, VT>::clear()
 	clearRecursive(m_root);
 	m_root = nullptr;
 	m_size = 0;
+	if (dummy) {
+		dummy->_left = nullptr;
+		dummy->_right = nullptr;
+	}
 }
 
 template<typename KT, typename VT>
@@ -185,6 +191,8 @@ inline VT& AVLmap<KT, VT>::operator[](const KT& key)
 template<typename KT, typename VT>
 inline BNode<KT, VT>* AVLmap<KT, VT>::search( const KT& key , BNode<KT, VT>* root) const
 {
+	if (root == nullptr || root == m_end)
+		return this->m_end;
 	BNode<KT, VT>* cur = root;
 
 	while (cur != nullptr and cur->_key != key) {
@@ -306,6 +314,21 @@ inline BNode<KT, VT>* AVLmap<KT, VT>::get_min(BNode<KT, VT>* root)const
 		cur = cur->_left;
 	return cur;
 }
+
+template<typename KT, typename VT>
+inline void AVLmap<KT, VT>::collectValues(BNode<KT, VT>* node, mVector<VT>& out) const {
+	if (node == nullptr || node == m_end) return;
+	collectValues(node->_left, out);
+	out.push_back(node->_value);
+	collectValues(node->_right, out);
+}
+
+template<typename KT, typename VT>
+inline mVector<VT> AVLmap<KT, VT>::allValues() const {
+	mVector<VT> out;
+	collectValues(m_root, out);
+	return out;
+}
 template<typename KT, typename VT>
 inline BNode<KT, VT>* AVLmap<KT, VT>::get_max(BNode<KT, VT>* root) const
 {
@@ -426,29 +449,34 @@ inline bool AVLmap<KT, VT>::remove(BNode<KT, VT>* root, const KT& key)
 		}
 		else if (cur->_left != nullptr) {
 			cur->_left->_par = cur->_par;
-			if (right_child)
-				cur->_par->_right = cur->_left;
-			else
-				cur->_par->_left = cur->_left;
+			if (par) {
+				if (right_child) par->_right = cur->_left;
+				else par->_left = cur->_left;
+			}
+			if (!par || par == dummy) m_root = cur->_left;
 			delete cur;
 		}
 		else if (cur->_right != nullptr) {
 			cur->_right->_par = cur->_par;
-			if (right_child)
-				cur->_par->_right = cur->_right;
-			else
-				cur->_par->_left = cur->_right;
+			if (par) {
+				if (right_child) par->_right = cur->_right;
+				else par->_left = cur->_right;
+			}
+			if (!par || par == dummy) m_root = cur->_right;
 			delete cur;
 		}
 		else {
-			if (right_child)
-				cur->_par->_right = nullptr;
-			else
-				cur->_par->_left = nullptr;
+			if (par) {
+				if (right_child) par->_right = nullptr;
+				else par->_left = nullptr;
+			}
+			if (!par || par == dummy) m_root = nullptr;
 			delete cur;
 		}
-		if (par)
+		if (par && par != dummy)
 			updateTree(par);
+		else if (m_root != nullptr)
+			updateTree(m_root);
 		return true;
 	}
 	return false;
@@ -528,29 +556,34 @@ inline bool AVLmap<KT, VT>::remove(BNode<KT, VT>* cur)
 		}
 		else if (cur->_left != nullptr) {
 			cur->_left->_par = cur->_par;
-			if (right_child)
-				cur->_par->_right = cur->_left;
-			else
-				cur->_par->_left = cur->_left;
+			if (par) {
+				if (right_child) par->_right = cur->_left;
+				else par->_left = cur->_left;
+			}
+			if (!par || par == dummy) m_root = cur->_left;
 			delete cur;
 		}
 		else if (cur->_right != nullptr) {
 			cur->_right->_par = cur->_par;
-			if (right_child)
-				cur->_par->_right = cur->_right;
-			else
-				cur->_par->_left = cur->_right;
+			if (par) {
+				if (right_child) par->_right = cur->_right;
+				else par->_left = cur->_right;
+			}
+			if (!par || par == dummy) m_root = cur->_right;
 			delete cur;
 		}
 		else {
-			if (right_child)
-				cur->_par->_right = nullptr;
-			else
-				cur->_par->_left = nullptr;
+			if (par) {
+				if (right_child) par->_right = nullptr;
+				else par->_left = nullptr;
+			}
+			if (!par || par == dummy) m_root = nullptr;
 			delete cur;
 		}
-		if (par)
+		if (par && par != dummy)
 			updateTree(par);
+		else if (m_root != nullptr)
+			updateTree(m_root);
 		return true;
 	}
 	return false;

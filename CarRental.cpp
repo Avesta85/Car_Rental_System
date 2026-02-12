@@ -1,4 +1,5 @@
 #include "CarRental.h"
+#include "TUI/menu.h"
 
 // Simple end-to-end scenario to verify that
 // - users can be created and logged in,
@@ -58,6 +59,7 @@ static void run_integration_test() {
     Date request(2026, 2, 10, 12, 0, 0);
     Reservation *r = fm.Create_Reservation(customer->get_username(), car->_id, start, end, request);
     bool added = customer->addReservation(r);
+    if (added) fm.AddReservationToPool(r); else delete r;
     std::cout << "  reservation add to customer: " << (added ? "ok" : "FAIL") << '\n';
 
     // Test extension logic: check then apply
@@ -110,5 +112,6 @@ int main() {
     // Persist DB on exit (customer add/cancel reservation, etc.). Call before any pool free.
     std::atexit([]() { FileManager::getInstance().SaveFile(); });
 
-    run_integration_test();
+    Menu::run();
+    // run_integration_test();  // uncomment to run integration test instead of menu
 }

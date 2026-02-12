@@ -1,6 +1,7 @@
 #include "main_class/Customer.h"
 #include "main_class/CarSchedule.h"
 #include "main_class/Carservice.h"
+#include "file/FileManager.h"
 
 Customer::Customer()
     : User(), debit(0) {
@@ -18,8 +19,9 @@ bool Customer::addReservation(Reservation* r) {
     if (r == nullptr) {
         return false;
     }
-    auto it = CarService::getInstance().getSchedule(r->get_car());
-    if (it->addReservation(r)) {
+    CarSchedule* sched = CarService::getInstance().getSchedule(r->get_car());
+    if (!sched) return false;
+    if (sched->addReservation(r)) {
         _reservations.push_back(r);
         return true;
     }
@@ -32,13 +34,14 @@ bool Customer::cancelReservation(const std::string& resID) {
         return false;
     }
     for (auto & p : _reservations) {
-        if ( p != nullptr and p->get_id() == resID) {
-            auto it = CarService::getInstance().getSchedule(p->get_car());
-            if (it->cancelReservation(p)) {
-                _reservations.remove(_reservations.find(p));
-                return true;
-            }
-            break;
+        if (p != nullptr && p->get_id() == resID) {
+            CarSchedule* sched = CarService::getInstance().getSchedule(p->get_car());
+            if (sched) sched->cancelReservation(p);
+            auto it = _reservations.find(p);
+            if (it != _reservations.end())
+                _reservations.remove(it);
+            FileManager::getInstance().removeReservationFromPool(p);
+            return true;
         }
     }
     return false;
@@ -50,12 +53,9 @@ pair<bool, double> Customer::extension_check(Reservation *r, Date new_end) {
         return result;
     }
 
-    // New end date must be after current end
     if (!(new_end > r->get_endDate())) {
         return result;
     }
-
-    // Check schedule conflicts for [old_end, new_end]
     auto *schedule = CarService::getInstance().getSchedule(r->get_car());
     if (!schedule) {
         return result;
@@ -64,7 +64,6 @@ pair<bool, double> Customer::extension_check(Reservation *r, Date new_end) {
         return result;
     }
 
-    // No conflict: compute extra price
     Date delta = new_end - r->get_endDate();
     size_t extraDays = delta.dayDist();
     if (extraDays == 0) {
@@ -102,10 +101,12 @@ const DoublyList<Reservation*>& Customer::getReservations() const {
 }
 
 void Customer::update_total_debit(Date today) {
-    double total_debit= 0;
+    double total_debit = 0;
     for (auto& p : _reservations) {
-        if (p != nullptr and !p->get_paied()) {
-            total_debit += p->calculate_credit(today);
+        if (p != nullptr && !p->get_paied()) {
+            double cred = 0.0;
+            try { cred = p->calculate_credit(today); } catch (...) {}
+            total_debit += cred;
         }
     }
     debit = total_debit;

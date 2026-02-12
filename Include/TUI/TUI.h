@@ -1,7 +1,16 @@
 #pragma once
 #include <string>
 #include <iostream>
+#include <vector>
+#include <limits>
+#define NOMINMAX
 #include <Windows.h>
+#ifdef max
+#undef max
+#endif
+#ifdef min
+#undef min
+#endif
 
 enum class Color {
     RESET = 0,
@@ -29,6 +38,13 @@ public:
     static void ClearAll();
     static void Line(unsigned int line_size = 50);
     static void Header(const std::string& name, const std::string& role);
+
+    static int readInt(const std::string& prompt, int minVal, int maxVal);
+    static std::string readLine(const std::string& prompt);
+    static void waitKey(const std::string& msg = "Press Enter to continue...");
+    static void showSuccess(const std::string& msg);
+    static void showError(const std::string& msg);
+    static int showMenu(const std::string& title, const std::vector<std::string>& options);
 
 };
 
@@ -60,14 +76,18 @@ inline void TUI::Header(const std::string& name, const std::string& role) {
     ClearAll();
 
     std::string logo[] = {
-        "   ______            _____             _              _ _   ",
-        "  / ____|          |  __ \\\           | |            | | |  ",
-        " | |     __ _ _ __ | |__) |___  _   _| | ___   _ __ | | |_ ",
-        " | |    / _` | '_ \\|  _  // _ \\| | | | |/ _ \\ | '_ \\| | __|",
-        " | |___| (_| | | | | | \\ \\ (_) | |_| | |  __/_| |_) | | |_ ",
-        "  \\_____\\__,_|_| |_|_|  \\_\\___/ \\__,_|_|\\___(_) .__/|_|\\__|",
-        "                                               | |         ",
-        "                                               |_|         "
+        "  ____              ____             _        _   ",
+        " / ___|__ _ _ __  |  _ \\ ___ _ __ | |_ __ _| |  ",
+        "| |   / _` | '__| | |_) / _ \\ '_ \\| __/ _` | |  ",
+        "| |__| (_| | |    |  _ <  __/ | | | || (_| | |  ",
+        " \\____\\__,_|_|    |_| \\_\\___|_| |_|\\__\\__,_|_|  ",
+        "                                                ",
+        "     ____            _                          ",
+        "    / ___| _   _ ___| |_ ___ _ __ ___           ",
+        "    \\___ \\| | | / __| __/ _ \\ '_ ` _ \\          ",
+        "     ___) | |_| \\__ \\ ||  __/ | | | | |         ",
+        "    |____/ \\__, |___/\\__\\___|_| |_| |_|         ",
+        "           |___/                                "
     };
 
     std::cout << colorize("==================================================\n", Color::CYAN, Style::BOLD);
@@ -84,3 +104,52 @@ inline void TUI::Header(const std::string& name, const std::string& role) {
               << "\n\n";
 }
 
+inline std::string TUI::readLine(const std::string& prompt) {
+    std::cout << colorize(prompt, Color::CYAN, Style::NORMAL);
+    std::string s;
+    std::getline(std::cin, s);
+    return s;
+}
+
+inline void TUI::waitKey(const std::string& msg) {
+    std::cout << colorize(msg, Color::YELLOW, Style::NORMAL);
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::string tmp;
+    std::getline(std::cin, tmp);
+}
+
+inline void TUI::showSuccess(const std::string& msg) {
+    std::cout << colorize(msg, Color::GREEN, Style::BOLD) << '\n';
+    waitKey();
+}
+
+inline void TUI::showError(const std::string& msg) {
+    std::cout << colorize(msg, Color::RED, Style::BOLD) << '\n';
+    waitKey();
+}
+
+inline int TUI::readInt(const std::string& prompt, int minVal, int maxVal) {
+    int val = minVal - 1;
+    while (val < minVal || val > maxVal) {
+        std::cout << colorize(prompt, Color::CYAN, Style::NORMAL);
+        if (std::cin >> val) {
+            if (val >= minVal && val <= maxVal) {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                return val;
+            }
+        }
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << colorize("Invalid. Enter a number between " + std::to_string(minVal) + " and " + std::to_string(maxVal) + ".\n", Color::RED, Style::NORMAL);
+    }
+    return val;
+}
+
+inline int TUI::showMenu(const std::string& title, const std::vector<std::string>& options) {
+    std::cout << colorize("  " + title + "\n", Color::YELLOW, Style::BOLD);
+    Line(50);
+    for (size_t i = 0; i < options.size(); ++i)
+        std::cout << "  " << colorize(std::to_string(i + 1) + ". ", Color::CYAN, Style::NORMAL) << options[i] << '\n';
+    Line(50);
+    return readInt(" Your choice: ", 1, static_cast<int>(options.size()));
+}

@@ -18,6 +18,13 @@ CarSchedule * CarService::getSchedule(const std::string &carID) {
     return schedPtr ? *schedPtr : nullptr;
 }
 
+mVector<Car*> CarService::getAllCars() const {
+    mVector<Car*> out;
+    for (auto it = _cars.begin(); it != _cars.end(); ++it)
+        out.push_back(*it);
+    return out;
+}
+
 const mVector<Car *>& CarService::findByTitle(const std::string &title) const {
 
     static mVector<Car*> emptyTitleResult;
@@ -63,85 +70,48 @@ void CarService::loadCars(mVector<pair<Car* , CarSchedule* >>& cars){
 }
 
 void CarService::addCar(Car *car, CarSchedule *schedule, bool _isnew) {
-
-    auto add_cars = std::async(std::launch::async, [this, car]() {
+    if (!car || !schedule) return;
+    try {
         _cars.push_back(car);
-        return true;
-    });
-
-
-    auto add_id_index = std::async(std::launch::async, [this, car]() {
         _carIdIndex.insert(car->_id, car);
-        return true;
-    });
-
-
-    auto add_schedule = std::async(std::launch::async, [this, car, schedule]() {
         _carId_schedule.insert(car->_id, schedule);
-        return true;
-    });
 
-    auto add_title = std::async(std::launch::async, [this, car, _isnew]() {
         auto node = _titleIndex.find(car->_title);
         if (node != _titleIndex.end()) {
             node->_value.push_back(car);
-        }
-        else {
+        } else {
             mVector<Car*> tmp;
             tmp.push_back(car);
             _titleIndex.add(car->_title, tmp);
         }
-        return true;
-    });
 
-
-    auto add_brand = std::async(std::launch::async, [this, car]() {
         auto vec = _brandIndex.find(car->_brand);
         if (vec) {
             vec->push_back(car);
-        }
-        else {
+        } else {
             mVector<Car*> tmp;
             tmp.push_back(car);
             _brandIndex.insert(car->_brand, tmp);
         }
-        return true;
-    });
 
-    auto add_type = std::async(std::launch::async, [this, car]() {
-        auto vec = _typeIndex.find(car->_type);
+        vec = _typeIndex.find(car->_type);
         if (vec) {
             vec->push_back(car);
-        }
-        else {
+        } else {
             mVector<Car*> tmp;
             tmp.push_back(car);
             _typeIndex.insert(car->_type, tmp);
         }
-        return true;
-    });
 
-    auto add_price = std::async(std::launch::async, [this, car]() {
-        auto node = _priceIndex.find(car->_price_per_day);
-        if (node != _priceIndex.end()) {
-            node->_value.push_back(car);
-        }
-        else {
+        auto nodeP = _priceIndex.find(car->_price_per_day);
+        if (nodeP != _priceIndex.end()) {
+            nodeP->_value.push_back(car);
+        } else {
             mVector<Car*> tmp;
             tmp.push_back(car);
             _priceIndex.add(car->_price_per_day, tmp);
         }
-        return true;
-    });
-
-
-    add_cars.get();
-    add_id_index.get();
-    add_schedule.get();
-    add_title.get();
-    add_brand.get();
-    add_type.get();
-    add_price.get();
+    } catch (...) {}
 }
 
 void CarService::removeCar(const std::string &carid) {
@@ -283,8 +253,6 @@ void CarService::removeCar(const std::string &carid) {
 }
 
 void CarService::saveRequest() {
-    // Convenience wrapper so that higher-level code (menus, staff actions, etc.)
-    // can force a persistence point without needing direct access to FileManager.
     FileManager::getInstance().SaveFile();
 }
 

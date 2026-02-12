@@ -29,6 +29,9 @@ public:
     void addRepairRecord(std::string& log , Date finished , double total_price , Car*);
     void Mark4Repair(Car* car);
 
+    void addLoadedRepairLog(const std::string& log, const Date& finished, double total_price, Car* car);
+
+    const mVector<maintenance_log>& get_maintenance_logs() const;
     mVector<std::string> retrieveRepairRecords();
 
 private:

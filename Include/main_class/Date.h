@@ -15,7 +15,7 @@ public:
 
 	std::string printed(bool _TimeDetial , bool _24format) const;
 
-	/** Format for DB: "Y M D H Mi S" (same as parse_date_str in LoadFile) */
+	//Format for DB: "Y M D H Mi S"
 	std::string toDbString() const;
 
 	// setter

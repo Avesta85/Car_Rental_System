@@ -13,8 +13,6 @@ Car::Car(const std::string& id, const std::string& title,
 }
 
 std::string Car::to_string() const {
-	// Simple, readable textual representation for TUI and debugging
-	// Example: "[C1] BrandX TestCar (SUV) - 100/day"
 	std::string result = "[";
 	result += _id;
 	result += "] ";

@@ -1,5 +1,5 @@
 #pragma once
-
+// ok
 #include "../mSTL/mVector.h"
 #include "../mSTL/pair.h"
 #include "../main_class/car.h"
@@ -16,7 +16,7 @@ public:
 
     void LoadFile();
     void SaveFile();
-    // Clear all in-memory pools and indices (reservations, users, cars, schedules).
+
     void ClearMemory();
 
     pair<Car*, CarSchedule*> createCar();
@@ -24,13 +24,17 @@ public:
 
     Reservation* Create_Reservation(const std::string& customer_id, const std::string& car_id,
                                    const Date& start, const Date& end, const Date& request);
+    void AddReservationToPool(Reservation* r);
+    void removeReservationFromPool(Reservation* r);
 
     bool uniqeUname(std::string name);
     User* getUser(const std::string& username);
+    const mVector<User*>& getUsers() const;
     User* signIn(std::string username, std::string password);
     User* signUp_customer(std::string username, std::string password);
     User* Add_staff(std::string username, std::string password);
     User* Add_maintence(std::string username, std::string password);
+    User* Add_manager(std::string username, std::string password);
 
 private:
     FileManager();

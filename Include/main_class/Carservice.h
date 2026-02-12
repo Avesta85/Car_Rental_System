@@ -20,6 +20,7 @@ public:
 	Car* findById(const std::string& carID) const;
 	CarSchedule* getSchedule(const std::string& carID);
 
+	mVector<Car*> getAllCars() const;
 	const mVector<Car*>& findByTitle(const std::string& title) const;
 	const mVector<Car*>& findByBrand(const std::string& Brand) const;
 	const mVector<Car*>& findByType(const std::string& type) const;

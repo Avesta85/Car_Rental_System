@@ -127,17 +127,12 @@ Date Date::operator +(const Date &other) {
 }
 
 Date Date::operator -(const Date &other) {
-    // For this project we only use the *magnitude* of the difference in days
-    // (see Reservation::calculate_credit which calls .dayDist()).
-    // To avoid unsigned underflow and weird Y/M borrow bugs, compute directly
-    // on the scalar dayDist() values and encode the result entirely in _D.
     long long thisDays  = static_cast<long long>(dayDist());
     long long otherDays = static_cast<long long>(other._D + other._M * 30 + other._Y * 365);
     if (thisDays < otherDays) {
         throw std::invalid_argument("First date must be greater than or equal to second date");
     }
     long long diff = thisDays - otherDays;
-    // Store the difference purely in the day field; Y and M are zero.
     return Date(0, 0, static_cast<size_t>(diff));
 }
 

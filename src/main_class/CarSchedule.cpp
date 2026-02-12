@@ -55,6 +55,9 @@ bool CarSchedule::addReservation(Reservation *r)
 
 	_reservations.add(r->get_startDate(), r);
 	_waitList.push(r);
+	_status = scheduleStatus::Rented;
+	if (!_waitList.empty())
+		_waitList.top()->Active();
 	return true;
 }
 
@@ -62,6 +65,14 @@ bool CarSchedule::cancelReservation(Reservation *r) {
 	auto it = _reservations.find(r->get_startDate());
 	if (it != _reservations.end() && it->_value == r) {
 		_reservations.pop(it);
+		mVector<Reservation*> remaining = _reservations.allValues();
+		_waitList.clear();
+		for (size_t i = 0; i < remaining.size(); ++i)
+			_waitList.push(remaining[i]);
+
+		if (_waitList.empty()) {
+			_status = scheduleStatus::Available;
+		}
 		return true;
 	}
 	return false;
@@ -72,22 +83,23 @@ void CarSchedule::set_status(scheduleStatus status) {
 }
 
 void CarSchedule::next_Reservation() {
-	if (_waitList.size() > 0) {
-		_waitList.top()->Finished();
-		_waitList.pop();
+	if (_waitList.size() == 0)
+		return;
+	_waitList.top()->Finished();
+	_waitList.pop();
 
-		while (!_waitList.empty()) {
-			auto it  = _waitList.top();
-			auto f_it = _reservations.find(it->get_startDate());
-			if (f_it == _reservations.end()) {
-				_waitList.pop();
-			}
-			else {
-				it->Active();
-				break;
-			}
+	while (!_waitList.empty()) {
+		Reservation* it = _waitList.top();
+		auto f_it = _reservations.find(it->get_startDate());
+		if (f_it == _reservations.end()) {
+			_waitList.pop();
+		} else {
+			it->Active();
+			break;
 		}
 	}
+	if (_waitList.empty())
+		_status = scheduleStatus::Available;
 }
 
 void CarSchedule::repair() {
@@ -104,21 +116,15 @@ void CarSchedule::repair() {
 }
 
 std::string CarSchedule::PrintDetailes() {
-	// number of reservations
 	size_t count = _reservations.size();
-
-	// active reservation (if any)
 	Reservation *active = nullptr;
 	if (!_waitList.empty()) {
-		// in our design top of waitList is current reservation
 		active = _waitList.top();
 	}
 
-	// last free time: end date of the latest reservation (by start date)
+
 	Date lastFree;
 	if (!_reservations.empty()) {
-		// get_max on the underlying AVL map via a range query from minimal to maximal Date
-		// easiest: use Range_query on very wide bounds and take max endDate
 		mVector<Reservation *> all = _reservations.Range_query(Date(0,0,0), Date(9999,12,31));
 		if (all.size() > 0) {
 			lastFree = all[0]->get_endDate();

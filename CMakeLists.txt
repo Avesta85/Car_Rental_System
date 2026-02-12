@@ -14,6 +14,7 @@ find_package(SQLite3 REQUIRED)
 # Add source to this project's executable.
 add_executable (CarRental
         CarRental.cpp
+        src/TUI/menu.cpp
         src/file/FileManager.cpp
         src/main_class/user.cpp
         src/main_class/mTime.cpp

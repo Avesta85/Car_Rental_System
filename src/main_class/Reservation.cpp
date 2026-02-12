@@ -60,7 +60,13 @@ Reservation_Status Reservation::get_status() const {
 bool Reservation::get_paied() const {return _paied;}
 
 double Reservation::calculate_credit(Date today)  {
-    return (((today - _endDate).dayDist() * 1.5) + (_endDate - _startDate).dayDist()) * CarService::getInstance().findById(_carID)->_price_per_day;
+    Car* car = CarService::getInstance().findById(_carID);
+    if (!car) return 0.0;
+    today = mf::max(today , _endDate);
+    auto jarime = (today - _endDate).dayDist();
+    auto dist = (_endDate - _startDate).dayDist();
+    double fin = ((jarime * 1.5) + dist) * car->_price_per_day;
+    return fin;
 }
 
 void Reservation::paied() {_paied=true;}
